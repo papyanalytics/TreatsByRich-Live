@@ -1465,3 +1465,66 @@
     margin-inline: auto;
   }
 }
+
+@media (max-width: 900px) {
+  .vendor-vault-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .vendor-vault-home-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .vendor-vault-home-copy .eyebrow {
+    display: none;
+  }
+
+  .vendor-vault-home-copy h2 {
+    font-size: clamp(1.2rem, 5.5vw, 1.55rem);
+  }
+
+  .vendor-vault-home-copy > p:last-child {
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .vendor-vault-home-card .button-primary {
+    justify-self: start;
+    min-height: 46px;
+    padding: 0.65rem 1rem;
+  }
+
+  .seasonal-events-page .events-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vendor-vault-poster {
+    width: min(100%, 400px);
+  }
+
+  .vendor-vault-offer-card {
+    padding: 1.7rem 1.2rem;
+  }
+
+  .vendor-vault-offer-card h2 {
+    font-size: clamp(1.65rem, 8vw, 3rem);
+  }
+
+  .vendor-vault-offer-conditions {
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .vendor-vault-details-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vendor-vault-detail {
+    min-height: 88px;
+  }
+}
