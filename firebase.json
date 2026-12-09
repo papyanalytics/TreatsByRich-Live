@@ -5,7 +5,10 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "**/*.bat",
+      "**/*.ps1",
+      "**/*.log"
     ]
   },
 
