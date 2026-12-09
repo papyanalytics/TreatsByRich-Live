@@ -7,36 +7,15 @@ import {
   db
 } from "../config/firebaseConfig.js";
 
-import {
-  createOrderService
-} from "../services/orderService.js";
-
-import {
-  createRealtimeNotificationService
-} from "../services/notificationService.js";
-
 // =========================================================
 // CHECKOUT CONFIG
 // =========================================================
 
 const CHECKOUT_CONFIG = {
-  orderPrefix: "TBR",
   cartStorageKey:
     window.APP_CONFIG?.cartStorageKey ||
     "tbrCart"
 };
-
-const PAYMENT_STATUS_AWAITING_VERIFICATION =
-  "Awaiting manual payment verification";
-
-const TRACKING_HISTORY_KEY =
-  "tbr_tracking_history_v1";
-
-const orderService =
-  createOrderService();
-
-const notificationService =
-  createRealtimeNotificationService();
 
 // =========================================================
 // DOM
@@ -106,6 +85,13 @@ const placeOrderButton =
   document.getElementById(
     "placeOrderButton"
   );
+
+const whatsappHandoffNotice =
+  document.getElementById(
+    "whatsappHandoffNotice"
+  );
+
+let whatsappHandoffStarted = false;
 
 // =========================================================
 // ERRORS
@@ -859,29 +845,14 @@ function buildOrderPayload(
     discount +
     deliveryFee;
 
-  const nowIso =
-    new Date().toISOString();
-
   const items =
     buildOrderItems(
       cartItems
     );
 
   return {
-    createdAt:
-      nowIso,
-
-    lastUpdated:
-      nowIso,
-
     fullName:
       form.fullName.value.trim(),
-
-    customerName:
-      form.fullName.value.trim(),
-
-    phoneNumber:
-      form.phoneNumber.value.trim(),
 
     phone:
       form.phoneNumber.value.trim(),
@@ -889,9 +860,6 @@ function buildOrderPayload(
     emailAddress:
       form.emailAddress.value.trim(),
 
-    /*
-     * THIS NOW SAVES THE CUSTOMER'S ACTUAL CHOICE.
-     */
     deliveryMethod:
       receivingMethod,
 
@@ -910,11 +878,6 @@ function buildOrderPayload(
         ? form.region.value.trim()
         : "",
 
-    address:
-      isDelivery
-        ? form.streetAddress.value.trim()
-        : "",
-
     landmark:
       isDelivery
         ? form.landmark.value.trim()
@@ -930,64 +893,10 @@ function buildOrderPayload(
      */
     paymentMethod,
 
-    paymentStatus:
-      PAYMENT_STATUS_AWAITING_VERIFICATION,
-
-    paymentConfirmedByCustomer:
-      Boolean(
-        paymentConfirmationInput?.checked
-      ),
-
     orderNotes:
       form.orderNotes.value.trim(),
 
-    status:
-      "Pending",
-
-    statusHistory: [
-      {
-        status:
-          "Pending",
-
-        at:
-          nowIso,
-
-        note:
-          "Order placed by customer"
-      }
-    ],
-
     items,
-
-    productIds:
-      items.map(
-        (item) =>
-          item.productId
-      ),
-
-    totals: {
-      subtotal,
-
-      deliveryFee,
-
-      discount,
-
-      promotion: {
-        id: "christmas-5-percent-over-200",
-        name: "Christmas discount",
-        rate: 5,
-        threshold: 200
-      },
-
-      grandTotal
-    },
-
-    promotion: {
-      id: "christmas-5-percent-over-200",
-      name: "Christmas discount",
-      rate: 5,
-      threshold: 200
-    },
 
     subtotal,
 
@@ -996,134 +905,102 @@ function buildOrderPayload(
     discount,
 
     grandTotal,
-
-    estimatedDeliveryTime:
-      null
   };
 }
 
-// =========================================================
-// SAVE ORDER
-// =========================================================
+function getWhatsAppNumber() {
+  const phoneNumber =
+    String(
+      window.APP_CONFIG?.whatsappNumber || ""
+    ).replace(/\D/g, "");
 
-async function submitOrderToBackend(
-  orderPayload
-) {
-  const createResult =
-    await orderService.createOrder({
-      ...orderPayload,
-
-      payment:
-        orderPayload.paymentMethod,
-
-      status:
-        "Pending"
-    });
-
-  const orderNumber =
-    createResult.orderNumber;
-
-  const trackingToken =
-    createResult.trackingToken;
-
-  // =======================================================
-  // SAVE TRACKING HISTORY
-  // =======================================================
-
-  try {
-    const existingHistory =
-      JSON.parse(
-        localStorage.getItem(
-          TRACKING_HISTORY_KEY
-        ) || "[]"
-      );
-
-    const updatedHistory = [
-      {
-        trackingToken,
-
-        orderNumber,
-
-        savedAt:
-          new Date().toISOString()
-      },
-
-      ...existingHistory.filter(
-        (entry) =>
-          entry?.trackingToken !==
-          trackingToken
-      )
-    ].slice(
-      0,
-      10
-    );
-
-    localStorage.setItem(
-      TRACKING_HISTORY_KEY,
-      JSON.stringify(
-        updatedHistory
-      )
-    );
-
-    console.log(
-      "[Treats By Rich] Order saved to tracking history:",
-      orderNumber
-    );
-
-  } catch (
-    historyError
-  ) {
-    console.warn(
-      "[Treats By Rich] Could not save tracking history:",
-      historyError
+  if (!/^233\d{9}$/.test(phoneNumber)) {
+    throw new Error(
+      "WhatsApp checkout is unavailable because the business WhatsApp number is not configured."
     );
   }
 
-  // =======================================================
-  // CUSTOMER PUSH REGISTRATION
-  // =======================================================
+  return phoneNumber;
+}
 
-  try {
-    const notificationResult =
-      await notificationService.registerPushDevice({
-        role:
-          "customer",
+function buildWhatsAppMessage(orderPayload) {
+  const isDelivery =
+    orderPayload.deliveryMethod === "Delivery";
 
-        orderNumber
-      });
+  const deliveryAddress = [
+    orderPayload.streetAddress,
+    orderPayload.city,
+    orderPayload.region,
+    orderPayload.landmark
+      ? `Landmark: ${orderPayload.landmark}`
+      : ""
+  ]
+    .filter(Boolean)
+    .join(", ");
 
-    console.log(
-      "[Treats By Rich] Customer notification registration:",
-      notificationResult
+  const itemLines =
+    orderPayload.items.map(
+      (item, index) => {
+        const extras =
+          item.extras.length
+            ? ` (+ ${item.extras.join(", ")})`
+            : "";
+
+        return `${index + 1}. ${item.productName} - ${item.size}${extras} x ${item.quantity} @ ${formatPrice(item.unitPrice)} each = ${formatPrice(item.totalPrice)}`;
+      }
     );
 
-  } catch (
-    notificationError
-  ) {
-    console.warn(
-      "[Treats By Rich] Customer push notification registration failed:",
-      notificationError
-    );
-  }
+  const specialInstructions = [
+    orderPayload.deliveryInstructions
+      ? `Delivery instructions: ${orderPayload.deliveryInstructions}`
+      : "",
+    orderPayload.orderNotes
+      ? `Special instructions: ${orderPayload.orderNotes}`
+      : ""
+  ]
+    .filter(Boolean)
+    .join("\n");
 
-  return {
-    orderNumber,
+  const lines = [
+    "Hello Treats By Rich! I'd like to place an order.",
+    "",
+    "CUSTOMER DETAILS",
+    `Name: ${orderPayload.fullName}`,
+    `Phone: ${orderPayload.phone}`,
+    ...(orderPayload.emailAddress
+      ? [`Email: ${orderPayload.emailAddress}`]
+      : []),
+    `Delivery method: ${orderPayload.deliveryMethod}`,
+    `Address: ${isDelivery ? deliveryAddress || "Not provided" : "Pickup"}`,
+    "",
+    "ORDER DETAILS",
+    ...itemLines,
+    `Subtotal: ${formatPrice(orderPayload.subtotal)}`,
+    `Discount: ${formatPrice(orderPayload.discount)}`,
+    `Delivery fee: ${formatPrice(orderPayload.deliveryFee)}`,
+    `TOTAL: ${formatPrice(orderPayload.grandTotal)}`,
+    `Payment method: ${orderPayload.paymentMethod}`,
+    "",
+    specialInstructions || "Special instructions: None",
+    "",
+    "Please confirm my order. Thank you!"
+  ];
 
-    trackingToken,
-
-    firestoreId:
-      createResult.firestoreId
-  };
+  return lines.join("\n");
 }
 
 // =========================================================
 // SUBMIT ORDER
 // =========================================================
 
-async function handleOrderSubmit(
+function handleOrderSubmit(
   event
 ) {
   event.preventDefault();
+
+  if (whatsappHandoffStarted) {
+    return;
+  }
 
   if (!validateForm()) {
     return;
@@ -1140,80 +1017,69 @@ async function handleOrderSubmit(
     return;
   }
 
-  placeOrderButton.disabled =
-    true;
-
-  placeOrderButton.textContent =
-    "Placing Order...";
-
   const orderPayload =
     buildOrderPayload(
       cartItems
     );
 
-  let createdOrderNumber =
-    "";
-
-  let createdTrackingToken =
-    "";
-
+  let whatsappUrl;
   try {
-    const result =
-      await submitOrderToBackend(
-        orderPayload
-      );
-
-    createdOrderNumber =
-      result.orderNumber;
-
-    createdTrackingToken =
-      result.trackingToken;
-
+    whatsappUrl =
+      `https://wa.me/${getWhatsAppNumber()}?text=${encodeURIComponent(
+        buildWhatsAppMessage(orderPayload)
+      )}`;
   } catch (error) {
-    placeOrderButton.disabled =
-      false;
-
-    placeOrderButton.textContent =
-      "Place Order";
-
-    console.error(
-      "[Treats By Rich] Order placement failed:",
-      error
-    );
-
-    alert(
-      error?.message ||
-        "Could not place your order right now. Please try again."
-    );
-
+    if (whatsappHandoffNotice) {
+      whatsappHandoffNotice.textContent =
+        error.message;
+    }
     return;
   }
 
-  // =======================================================
-  // CLEAR CART ONLY AFTER SUCCESS
-  // =======================================================
+  whatsappHandoffStarted = true;
+  placeOrderButton.disabled = true;
+  placeOrderButton.textContent = "Opening WhatsApp...";
 
-  if (
-    window.TBRCartAPI?.clearCart
-  ) {
-    window.TBRCartAPI.clearCart();
-
-  } else {
-    localStorage.removeItem(
-      CHECKOUT_CONFIG.cartStorageKey
-    );
+  if (whatsappHandoffNotice) {
+    whatsappHandoffNotice.textContent =
+      "Opening WhatsApp with your order details. Press Send in WhatsApp to submit your order. This website has not saved an order or created a tracking record.";
   }
 
-  // =======================================================
-  // REDIRECT
-  // =======================================================
+  let whatsappWindow;
+  try {
+    whatsappWindow =
+      window.open("about:blank", "_blank");
 
-  window.location.href =
-    `order-success.html?order=${encodeURIComponent(
-      createdOrderNumber
-    )}&tracking=${encodeURIComponent(
-      createdTrackingToken
-    )}`;
+    if (whatsappWindow) {
+      whatsappWindow.opener = null;
+      whatsappWindow.location.href =
+        whatsappUrl;
+    } else {
+      window.location.assign(whatsappUrl);
+    }
+
+    placeOrderButton.textContent = "WhatsApp Opened";
+
+    if (whatsappHandoffNotice) {
+      whatsappHandoffNotice.textContent =
+        "WhatsApp has opened with your order details. Press Send in WhatsApp to submit your order. This website has not saved an order or created a tracking record.";
+    }
+  } catch (error) {
+    whatsappWindow?.close();
+    whatsappHandoffStarted = false;
+    placeOrderButton.disabled = false;
+    placeOrderButton.textContent = "Place Order";
+
+    if (whatsappHandoffNotice) {
+      whatsappHandoffNotice.textContent =
+        "Could not open WhatsApp. Please check your browser settings and try again. Your order has not been submitted.";
+    }
+
+    console.error(
+      "[Treats By Rich] WhatsApp handoff failed:",
+      error
+    );
+  }
 }
 
 // =========================================================
