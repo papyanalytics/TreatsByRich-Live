@@ -5493,6 +5493,82 @@ body.seasonal-page.order-success .success-card {
   font-weight: 600;
 }
 
+.event-video-caption p {
+  margin: 0.35rem 0 0;
+  color: var(--seasonal-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.vendor-vault-highlight {
+  padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+  background:
+    radial-gradient(ellipse at 5% 10%, rgba(214, 173, 96, 0.14), transparent 27rem),
+    var(--seasonal-paper);
+}
+
+.vendor-vault-highlight-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+.vendor-vault-highlight-copy h1 {
+  max-width: 700px;
+  margin: 0.4rem 0 1rem;
+  color: var(--seasonal-forest);
+  font-family: "Playfair Display", serif;
+  font-size: clamp(2.4rem, 4.5vw, 4rem);
+  font-weight: 500;
+  line-height: 1.08;
+}
+
+.vendor-vault-highlight-copy > p:last-child {
+  max-width: 600px;
+  margin: 0;
+  color: var(--seasonal-muted);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.vendor-vault-highlight-card {
+  min-width: 0;
+  margin: 0;
+  padding: 0.62rem;
+  border: 1px solid rgba(214, 173, 96, 0.78);
+  background: #fffdf7;
+  box-shadow: 0 18px 42px rgba(16, 58, 42, 0.12);
+}
+
+.vendor-vault-video-stage {
+  aspect-ratio: 16 / 9;
+}
+
+.vendor-vault-highlight-video {
+  object-fit: contain;
+}
+
+.vendor-vault-highlight-caption {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.9rem 0.55rem 0.45rem;
+  color: var(--seasonal-forest);
+}
+
+.vendor-vault-highlight-caption span {
+  color: var(--seasonal-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.vendor-vault-highlight-caption strong {
+  font-family: "Playfair Display", serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
 .events-page {
   padding: clamp(3.5rem, 7vw, 5.5rem) 0;
   background:
@@ -5670,55 +5746,6 @@ body.seasonal-page.order-success .success-card {
   .event-video-toggle {
     transition: none;
   }
-}
-
-.home-page .vendor-vault-home {
-  padding: clamp(1.25rem, 3vw, 2rem) 0;
-  background: var(--cream);
-}
-
-.vendor-vault-home-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1.5rem;
-  align-items: center;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid rgba(232, 93, 4, 0.28);
-  border-left: 5px solid var(--orange);
-  background: linear-gradient(110deg, var(--cream), var(--gold));
-  box-shadow: 0 12px 30px rgba(74, 36, 18, 0.08);
-}
-
-.vendor-vault-home-copy .eyebrow {
-  margin: 0 0 0.3rem;
-  color: var(--deep-orange);
-}
-
-.vendor-vault-home-copy h2 {
-  margin: 0;
-  color: var(--brown);
-  font-family: "Playfair Display", serif;
-  font-size: clamp(1.35rem, 2.7vw, 2rem);
-  line-height: 1.2;
-}
-
-.vendor-vault-home-copy > p:last-child {
-  max-width: 700px;
-  margin: 0.55rem 0 0;
-  color: var(--brown);
-}
-
-.vendor-vault-home-card .button-primary {
-  min-height: 48px;
-  background: var(--orange);
-  color: var(--brown);
-  white-space: nowrap;
-}
-
-.vendor-vault-home-card .button-primary:hover,
-.vendor-vault-home-card .button-primary:focus-visible {
-  background: var(--deep-orange);
-  color: var(--cream);
 }
 
 .seasonal-events-page {

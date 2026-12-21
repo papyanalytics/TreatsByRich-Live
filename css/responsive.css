@@ -1094,6 +1094,12 @@
   }
 }
 
+@media (max-width: 760px) {
+  .vendor-vault-highlight-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 700px) {
   .seasonal-dynamic-product-page .dynamic-product-image img {
     height: min(82vw, 420px);
@@ -1473,31 +1479,6 @@
 }
 
 @media (max-width: 640px) {
-  .vendor-vault-home-card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-    padding: 1rem;
-  }
-
-  .vendor-vault-home-copy .eyebrow {
-    display: none;
-  }
-
-  .vendor-vault-home-copy h2 {
-    font-size: clamp(1.2rem, 5.5vw, 1.55rem);
-  }
-
-  .vendor-vault-home-copy > p:last-child {
-    font-size: 0.88rem;
-    line-height: 1.5;
-  }
-
-  .vendor-vault-home-card .button-primary {
-    justify-self: start;
-    min-height: 46px;
-    padding: 0.65rem 1rem;
-  }
-
   .seasonal-events-page .events-intro {
     grid-template-columns: minmax(0, 1fr);
   }
